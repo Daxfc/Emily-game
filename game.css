@@ -1,0 +1,786 @@
+/* ===========================================================
+   EMILY - intro
+   game.css
+   =========================================================== */
+
+:root{
+  --ink:#07060a;
+  --blood:#7d1120;
+  --blood-lite:#c02233;
+  --bone:#cfc7bd;
+  --bone-dim:#8d857c;
+  --glow:rgba(192,34,51,.45);
+  --ui-font:"Courier New",ui-monospace,monospace;
+  --title-font:"Times New Roman",Georgia,serif;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink)}
+body{
+  font-family:var(--ui-font);
+  color:var(--bone);
+  user-select:none;-webkit-user-select:none;
+  touch-action:none;
+  overscroll-behavior:none;
+  cursor:default;
+}
+.hidden{display:none !important}
+
+#scene{
+  position:fixed;inset:0;
+  width:100%;height:100%;
+  display:block;
+  opacity:0;
+  transition:opacity 1.2s ease;
+  background:#000;
+}
+#scene.on{opacity:1}
+
+/* ---------- atmosphere ---------- */
+#vignette{
+  position:fixed;inset:0;pointer-events:none;z-index:5;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.92) 100%),
+    radial-gradient(ellipse at 50% 50%, rgba(60,0,10,.10), rgba(0,0,0,0) 60%);
+  opacity:.95;
+}
+#grain{
+  position:fixed;inset:-40%;pointer-events:none;z-index:6;
+  opacity:.055;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+  animation:grainShift .55s steps(3) infinite;
+}
+@keyframes grainShift{
+  0%{transform:translate(0,0)}
+  33%{transform:translate(-3%,2%)}
+  66%{transform:translate(2%,-3%)}
+  100%{transform:translate(0,0)}
+}
+
+/* ---------- shared screen ---------- */
+.screen{
+  position:fixed;inset:0;z-index:20;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 40%, #141018 0%, #0a080d 55%, #050407 100%);
+  overflow:hidden;
+}
+
+/* drifting fog blobs used on loading + start */
+.fog{
+  position:absolute;pointer-events:none;border-radius:50%;
+  filter:blur(46px);opacity:.5;
+}
+.fog-a{
+  width:120vmax;height:120vmax;left:-60vmax;top:-40vmax;
+  background:radial-gradient(circle, rgba(90,10,25,.55), rgba(0,0,0,0) 65%);
+  animation:fogDrift 26s ease-in-out infinite alternate;
+}
+.fog-b{
+  width:90vmax;height:90vmax;right:-50vmax;bottom:-45vmax;
+  background:radial-gradient(circle, rgba(35,45,60,.45), rgba(0,0,0,0) 68%);
+  animation:fogDrift 34s ease-in-out infinite alternate-reverse;
+}
+@keyframes fogDrift{
+  from{transform:translate3d(0,0,0) scale(1)}
+  to{transform:translate3d(6vmax,-4vmax,0) scale(1.12)}
+}
+
+/* ===========================================================
+   LOADING
+   =========================================================== */
+#loading{z-index:40}
+.load-inner{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;align-items:center;
+  gap:18px;padding:0 28px;width:min(420px,86vw);
+  animation:loadIn .9s ease both;
+}
+@keyframes loadIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+.sigil{
+  position:relative;width:118px;height:118px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:6px;
+}
+.sigil .ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:1px solid rgba(192,34,51,.35);
+}
+.sigil .r1{
+  border-style:dashed;
+  animation:spin 9s linear infinite;
+}
+.sigil .r2{
+  inset:12px;
+  border-color:rgba(207,199,189,.14);
+  border-top-color:rgba(192,34,51,.75);
+  animation:spin 3.4s cubic-bezier(.6,.1,.4,.9) infinite;
+}
+.sigil .r3{
+  inset:26px;
+  border-color:rgba(192,34,51,.18);
+  box-shadow:0 0 26px rgba(192,34,51,.28), inset 0 0 22px rgba(192,34,51,.22);
+  animation:breathe 2.6s ease-in-out infinite;
+}
+.sigil-icon{
+  font-size:26px;color:rgba(207,199,189,.72);
+  filter:drop-shadow(0 0 10px rgba(192,34,51,.65));
+  animation:breathe 2.6s ease-in-out infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{
+  0%,100%{opacity:.55;transform:scale(1)}
+  50%{opacity:1;transform:scale(1.06)}
+}
+
+.load-title{
+  font-family:var(--title-font);
+  font-size:clamp(38px,13vw,58px);
+  font-weight:400;letter-spacing:.34em;text-indent:.34em;
+  color:var(--bone);
+  text-shadow:0 0 18px rgba(192,34,51,.35), 0 0 42px rgba(0,0,0,.9);
+  animation:flicker 6s infinite;
+}
+@keyframes flicker{
+  0%,18%,22%,25%,53%,57%,100%{opacity:1;text-shadow:0 0 18px rgba(192,34,51,.35),0 0 42px rgba(0,0,0,.9)}
+  20%,24%{opacity:.45;text-shadow:0 0 6px rgba(192,34,51,.15)}
+  55%{opacity:.7}
+}
+
+.load-sub{
+  font-size:12px;letter-spacing:.42em;text-transform:uppercase;
+  color:var(--bone-dim);
+}
+.load-sub .dots b{
+  animation:dotPulse 1.2s infinite;
+  opacity:.15;
+}
+.load-sub .dots b:nth-child(2){animation-delay:.18s}
+.load-sub .dots b:nth-child(3){animation-delay:.36s}
+@keyframes dotPulse{0%,100%{opacity:.15}40%{opacity:1}}
+
+.bar{
+  width:100%;height:2px;margin-top:6px;
+  background:rgba(207,199,189,.10);
+  overflow:hidden;
+}
+.bar-fill{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,rgba(125,17,32,.6),var(--blood-lite));
+  box-shadow:0 0 12px var(--glow);
+  transition:width .35s ease;
+}
+.load-note{
+  font-size:10px;letter-spacing:.28em;text-transform:uppercase;
+  color:rgba(141,133,124,.55);
+  animation:notePulse 3.2s ease-in-out infinite;
+}
+@keyframes notePulse{0%,100%{opacity:.35}50%{opacity:.85}}
+.load-foot{
+  position:absolute;bottom:max(22px,env(safe-area-inset-bottom));
+  font-size:9px;letter-spacing:.24em;text-transform:uppercase;
+  color:rgba(141,133,124,.4);
+}
+.load-foot i{margin-right:6px}
+
+/* ===========================================================
+   PC BLOCK
+   =========================================================== */
+#pcBlock{z-index:50}
+.pc-inner{text-align:center;padding:0 30px}
+.pc-inner i{font-size:40px;color:rgba(192,34,51,.7);margin-bottom:20px;display:block}
+.pc-inner h2{
+  font-family:var(--title-font);font-weight:400;
+  font-size:clamp(20px,5vw,28px);letter-spacing:.06em;
+  color:var(--bone);margin-bottom:12px;
+}
+.pc-inner p{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--bone-dim)}
+
+/* ===========================================================
+   START
+   =========================================================== */
+#start{z-index:30}
+.start-inner{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;width:100%;padding:0 26px;
+  animation:loadIn 1s ease both;
+}
+.start-title{
+  font-family:var(--title-font);
+  font-size:clamp(34px,11vw,54px);
+  letter-spacing:.36em;text-indent:.36em;
+  color:#e6ded4;
+  text-shadow:0 0 24px rgba(192,34,51,.45), 0 2px 0 rgba(0,0,0,.8);
+  animation:flicker 7s infinite;
+}
+.start-sub{
+  font-size:10px;letter-spacing:.34em;text-transform:uppercase;
+  color:rgba(141,133,124,.7);margin-bottom:10px;
+}
+
+/* animated rotate hint */
+.rotate-hint{
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  margin:6px 0 12px;
+  opacity:0;transform:translateY(8px);
+  animation:hintIn .8s .5s ease forwards;
+}
+@keyframes hintIn{to{opacity:1;transform:none}}
+.rotate-hint.done{opacity:.0;transition:opacity .6s}
+.phone-anim{
+  position:relative;width:74px;height:74px;
+  display:flex;align-items:center;justify-content:center;
+}
+.phone-anim > i{
+  font-size:34px;color:var(--bone);
+  animation:phoneTurn 3.4s ease-in-out infinite;
+  filter:drop-shadow(0 0 12px rgba(192,34,51,.5));
+}
+@keyframes phoneTurn{
+  0%,18%{transform:rotate(0deg)}
+  45%,70%{transform:rotate(-90deg)}
+  92%,100%{transform:rotate(0deg)}
+}
+.phone-arc{
+  position:absolute;inset:-6px;border-radius:50%;
+  border:1px dashed rgba(192,34,51,.35);
+  animation:spin 12s linear infinite;
+}
+.phone-arc i{
+  position:absolute;top:-6px;left:50%;transform:translateX(-50%);
+  font-size:10px;color:rgba(192,34,51,.85);
+  background:#0a080d;padding:2px;
+}
+.rotate-hint p{
+  font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--bone-dim);
+  animation:notePulse 3s ease-in-out infinite;
+}
+
+/* buttons */
+.buttons{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:6px}
+.buttons button{
+  font-family:var(--ui-font);
+  background:rgba(12,10,14,.72);
+  border:1px solid rgba(192,34,51,.45);
+  color:#ddd5cb;
+  text-transform:uppercase;
+  letter-spacing:.3em;text-indent:.3em;
+  cursor:pointer;
+  transition:background .25s, box-shadow .25s, color .25s, transform .12s;
+  backdrop-filter:blur(2px);
+}
+#btnPlay,#btnSettings{
+  width:min(260px,72vw);padding:17px 20px;font-size:14px;
+  box-shadow:0 0 22px rgba(125,17,32,.35), inset 0 0 22px rgba(125,17,32,.14);
+  animation:playPulse 3.6s ease-in-out infinite;
+}
+#btnPlay i,#btnSettings i{margin-right:10px;font-size:11px;color:var(--blood-lite)}
+@keyframes playPulse{
+  0%,100%{box-shadow:0 0 18px rgba(125,17,32,.28), inset 0 0 18px rgba(125,17,32,.12)}
+  50%{box-shadow:0 0 34px rgba(192,34,51,.5), inset 0 0 26px rgba(125,17,32,.22)}
+}
+#btnFull{
+  width:min(200px,58vw);padding:12px 16px;font-size:10px;
+  border-color:rgba(207,199,189,.18);
+  color:rgba(207,199,189,.72);
+}
+#btnFull i{margin-right:8px;font-size:10px}
+.buttons button:active{transform:scale(.97);background:rgba(125,17,32,.28)}
+#btnFull.active{
+  border-color:rgba(192,34,51,.7);
+  color:#e8ded3;
+  box-shadow:0 0 18px rgba(192,34,51,.35);
+}
+
+/* ===========================================================
+   HUD
+   =========================================================== */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+
+/* tasks */
+#tasks{
+  position:absolute;
+  top:max(14px,env(safe-area-inset-top));
+  right:max(14px,env(safe-area-inset-right));
+  min-width:186px;max-width:56vw;
+  padding:10px 13px 12px;
+  background:linear-gradient(160deg,rgba(10,8,12,.86),rgba(10,8,12,.55));
+  border:1px solid rgba(207,199,189,.12);
+  border-left:2px solid rgba(192,34,51,.7);
+  box-shadow:0 0 26px rgba(0,0,0,.65), inset 0 0 22px rgba(125,17,32,.08);
+  transform:translateX(120%);opacity:0;
+  transition:transform .7s cubic-bezier(.2,.9,.2,1), opacity .7s;
+}
+#tasks.show{transform:none;opacity:1}
+#tasks.flash{animation:taskFlash 1.1s ease}
+@keyframes taskFlash{
+  0%{box-shadow:0 0 0 rgba(192,34,51,0)}
+  30%{box-shadow:0 0 30px rgba(192,34,51,.55), inset 0 0 30px rgba(192,34,51,.18)}
+  100%{box-shadow:0 0 26px rgba(0,0,0,.65)}
+}
+.task-title{
+  font-size:8px;letter-spacing:.34em;text-transform:uppercase;
+  color:rgba(192,34,51,.85);margin-bottom:7px;
+}
+.task-title i{margin-right:5px;font-size:8px}
+.task-item{
+  display:flex;gap:8px;align-items:flex-start;
+  font-size:11px;line-height:1.5;letter-spacing:.04em;
+  color:#d8d0c6;
+}
+.task-item i{font-size:8px;margin-top:4px;color:rgba(192,34,51,.9)}
+.task-item.done{color:rgba(141,133,124,.5);text-decoration:line-through}
+.task-item.done i{color:rgba(141,133,124,.5)}
+
+/* dialogue bar */
+#dialog{
+  position:absolute;
+  left:50%;bottom:max(16px,env(safe-area-inset-bottom));
+  transform:translate(-50%,14px);
+  width:min(760px,92vw);
+  padding:16px 20px 22px;
+  background:linear-gradient(180deg,rgba(8,7,10,.92),rgba(8,7,10,.78));
+  border:1px solid rgba(207,199,189,.16);
+  border-radius:3px;
+  box-shadow:0 0 34px rgba(0,0,0,.85), inset 0 0 30px rgba(125,17,32,.07);
+  opacity:0;
+  transition:opacity .35s, transform .35s;
+}
+#dialog.show{opacity:1;transform:translate(-50%,0)}
+#dialogName{
+  position:absolute;top:-9px;left:14px;
+  padding:0 8px;
+  font-size:8px;letter-spacing:.34em;text-transform:uppercase;
+  color:rgba(192,34,51,.95);
+  background:#0a080d;
+  text-shadow:0 0 10px rgba(192,34,51,.6);
+}
+#dialogText{
+  min-height:2.6em;
+  font-size:clamp(13px,3.9vw,17px);
+  line-height:1.6;
+  letter-spacing:.02em;
+  color:#e9e1d7;
+  text-shadow:0 0 14px rgba(0,0,0,.9);
+  white-space:pre-wrap;
+}
+#dialogText .cursor{
+  display:inline-block;width:.5em;height:1em;
+  margin-left:2px;vertical-align:-.12em;
+  background:rgba(207,199,189,.55);
+  animation:caret 1s steps(1) infinite;
+}
+@keyframes caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+#dialogNext{
+  position:absolute;right:14px;bottom:8px;
+  font-size:11px;color:rgba(192,34,51,.9);
+  opacity:0;transition:opacity .3s;
+  animation:bob 1.3s ease-in-out infinite;
+}
+#dialogNext.show{opacity:1}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+
+/* joystick */
+#stick{
+  position:absolute;
+  left:max(22px,env(safe-area-inset-left));
+  bottom:max(26px,env(safe-area-inset-bottom));
+  width:120px;height:120px;
+  opacity:0;transition:opacity .6s;
+}
+#stick.show{opacity:1}
+#stickBase{
+  position:absolute;inset:0;border-radius:50%;
+  border:1px solid rgba(207,199,189,.16);
+  background:radial-gradient(circle,rgba(20,16,22,.5),rgba(10,8,12,.22) 70%,rgba(10,8,12,0));
+  box-shadow:inset 0 0 24px rgba(0,0,0,.6);
+}
+#stickKnob{
+  position:absolute;left:50%;top:50%;
+  width:52px;height:52px;margin:-26px 0 0 -26px;
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(192,34,51,.42);
+  background:radial-gradient(circle at 40% 35%,rgba(60,48,56,.9),rgba(18,14,18,.92));
+  box-shadow:0 0 16px rgba(125,17,32,.35);
+  color:rgba(207,199,189,.42);font-size:12px;
+  transition:transform .08s linear;
+}
+
+/* portrait banner while playing */
+#portraitBanner{
+  position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));
+  transform:translateX(-50%);
+  z-index:12;
+  padding:8px 14px;
+  font-size:9px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--bone-dim);
+  background:rgba(8,7,10,.82);
+  border:1px solid rgba(192,34,51,.3);
+  animation:notePulse 2.6s ease-in-out infinite;
+}
+#portraitBanner i{margin-right:7px;color:rgba(192,34,51,.8)}
+
+/* ===========================================================
+   TRANSITIONS
+   =========================================================== */
+#fade{
+  position:fixed;inset:0;z-index:60;
+  background:#000;
+  opacity:0;pointer-events:none;
+  transition:opacity 2.4s ease;
+}
+#fade.on{opacity:1}
+#fade.instant{transition:none;opacity:1}
+
+#eyes{
+  position:fixed;inset:0;z-index:61;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .8s ease;
+}
+#eyes.on{opacity:1}
+#eyes .lid{
+  position:absolute;left:0;width:100%;height:52%;
+  background:#000;
+  transition:transform 1.9s cubic-bezier(.22,.8,.24,1);
+  will-change:transform;
+}
+#eyes .lid-top{top:0;transform:translateY(0)}
+#eyes .lid-bottom{bottom:0;transform:translateY(0)}
+#eyes.open .lid-top{transform:translateY(-100%)}
+#eyes.open .lid-bottom{transform:translateY(100%)}
+#eyes .lid::after{
+  content:"";position:absolute;left:0;width:100%;height:26px;
+  background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.85));
+}
+#eyes .lid-top::after{bottom:-26px;transform:rotate(180deg)}
+#eyes .lid-bottom::after{top:-26px}
+
+#flash{
+  position:fixed;inset:0;z-index:59;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,240,230,.5),rgba(255,240,230,0) 70%);
+  opacity:0;
+}
+#flash.on{animation:flashOut 1.4s ease-out}
+@keyframes flashOut{0%{opacity:.55}100%{opacity:0}}
+
+/* small screens in landscape: tighten the UI */
+@media (max-height:420px){
+  .load-inner{gap:10px}
+  .sigil{width:76px;height:76px;margin-bottom:0}
+  .load-title{font-size:26px}
+  .load-foot{display:none}
+  .start-title{font-size:30px}
+  .start-sub{margin-bottom:2px}
+  .rotate-hint{margin:0 0 4px;gap:6px}
+  .phone-anim{width:52px;height:52px}
+  .phone-anim > i{font-size:22px}
+  #btnPlay,#btnSettings{padding:12px 18px;font-size:12px}
+  #btnFull{padding:9px 14px;font-size:9px}
+  .buttons{gap:8px}
+  #dialog{padding:11px 16px 17px;bottom:10px}
+  #dialogText{font-size:13px;min-height:2.2em}
+  #stick{width:96px;height:96px;bottom:12px;left:12px}
+  #stickKnob{width:44px;height:44px;margin:-22px 0 0 -22px}
+}
+
+/* ===========================================================
+   PART 2 ADDITIONS
+   =========================================================== */
+
+/* long title on the start screen */
+#start .start-title{
+  font-size:clamp(22px,6.4vw,40px);
+  letter-spacing:.18em;text-indent:.18em;
+  line-height:1.5;text-align:center;
+}
+
+/* credit line */
+#credit{
+  position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:14px;
+  font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+  color:rgba(141,133,124,.55);z-index:3;
+}
+/* surprise button: same design as Play/Settings, slightly smaller, opposite bottom corner */
+#btnSurprise{
+  position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:14px;z-index:3;
+  font-family:var(--ui-font);
+  background:rgba(12,10,14,.72);
+  border:1px solid rgba(192,34,51,.45);
+  color:#ddd5cb;
+  text-transform:uppercase;
+  letter-spacing:.3em;text-indent:.3em;
+  cursor:pointer;
+  transition:background .25s, box-shadow .25s, color .25s, transform .12s;
+  backdrop-filter:blur(2px);
+  width:auto;padding:11px 16px;font-size:11px;
+  box-shadow:0 0 22px rgba(125,17,32,.35), inset 0 0 22px rgba(125,17,32,.14);
+  animation:playPulse 3.6s ease-in-out infinite;
+}
+#btnSurprise i{margin-right:8px;font-size:10px;color:var(--blood-lite)}
+
+/* ---------- surprise video ---------- */
+#surprise{
+  position:fixed;inset:0;z-index:70;
+  background:#000;
+  display:flex;align-items:center;justify-content:center;
+}
+#surpriseVideo{width:100%;height:100%;object-fit:contain}
+#surpriseClose{
+  position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;
+  width:42px;height:42px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;color:#e9e1d7;
+  background:rgba(10,8,13,.8);
+  border:1px solid rgba(192,34,51,.55);border-radius:3px;
+  cursor:pointer;
+}
+
+/* ---------- click gate ---------- */
+#gate{z-index:35;cursor:pointer}
+#gateText{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;align-items:center;gap:16px;
+  font-size:13px;letter-spacing:.4em;text-indent:.4em;text-transform:uppercase;
+  color:var(--bone);
+  text-shadow:0 0 18px rgba(192,34,51,.55);
+  animation:notePulse 2.8s ease-in-out infinite;
+  padding:0 20px;text-align:center;
+}
+#gateText i{font-size:30px;color:rgba(192,34,51,.8);filter:drop-shadow(0 0 12px rgba(192,34,51,.6))}
+#gate.away{transition:opacity 2.6s ease;opacity:0;pointer-events:none}
+
+/* ---------- settings panel ---------- */
+#settingsPanel{
+  position:fixed;inset:0;z-index:45;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(3,2,5,.72);
+  backdrop-filter:blur(3px);
+}
+#settingsPanel .panel{
+  position:relative;width:min(380px,88vw);
+  padding:34px 24px 24px;
+  background:linear-gradient(165deg,rgba(14,11,17,.97),rgba(8,6,10,.94));
+  border:1px solid rgba(192,34,51,.4);
+  border-top:2px solid rgba(192,34,51,.75);
+  box-shadow:0 0 44px rgba(0,0,0,.9), inset 0 0 34px rgba(125,17,32,.09);
+  animation:loadIn .4s ease both;
+}
+.panel-title{
+  font-size:10px;letter-spacing:.4em;text-transform:uppercase;
+  color:rgba(192,34,51,.9);margin-bottom:22px;text-align:center;
+}
+.panel-title i{margin-right:8px}
+#settingsClose{
+  position:absolute;top:8px;right:8px;
+  width:34px;height:34px;
+  background:none;border:1px solid rgba(207,199,189,.18);
+  color:rgba(207,199,189,.8);font-size:13px;cursor:pointer;
+  transition:border-color .2s,color .2s;
+}
+#settingsClose:active,#settingsClose:hover{border-color:var(--blood-lite);color:#fff}
+#settingsPanel .row{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:18px;
+  font-size:10px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--bone-dim);
+}
+#settingsPanel .row span{width:96px;flex:none}
+#settingsPanel input[type=text]{
+  flex:1;min-width:0;
+  background:rgba(6,5,8,.85);
+  border:1px solid rgba(192,34,51,.4);
+  color:#e9e1d7;
+  font-family:var(--ui-font);font-size:15px;letter-spacing:.06em;
+  padding:9px 12px;outline:none;
+}
+#settingsPanel input[type=text]:focus{border-color:var(--blood-lite);box-shadow:0 0 14px rgba(192,34,51,.3)}
+#settingsPanel input[type=range]{
+  flex:1;min-width:0;accent-color:#a01a2c;
+}
+.panel-btn{
+  display:block;width:100%;margin-top:12px;
+  padding:13px 14px;
+  font-family:var(--ui-font);font-size:10px;
+  text-transform:uppercase;letter-spacing:.3em;text-indent:.3em;
+  background:rgba(12,10,14,.72);
+  border:1px solid rgba(192,34,51,.45);
+  color:#ddd5cb;cursor:pointer;
+  transition:background .25s,box-shadow .25s;
+}
+.panel-btn i{margin-right:8px;font-size:10px;color:var(--blood-lite)}
+.panel-btn:active{background:rgba(125,17,32,.28)}
+
+/* ---------- in-game menu button ---------- */
+#menuBtn{
+  position:absolute;
+  top:max(14px,env(safe-area-inset-top));
+  left:max(14px,env(safe-area-inset-left));
+  width:44px;height:44px;
+  pointer-events:auto;
+  background:rgba(10,8,12,.75);
+  border:1px solid rgba(192,34,51,.45);
+  color:rgba(207,199,189,.85);font-size:15px;
+  cursor:pointer;z-index:11;
+  box-shadow:0 0 18px rgba(0,0,0,.6);
+  transition:border-color .2s,color .2s;
+}
+#menuBtn:active{border-color:var(--blood-lite);color:#fff}
+
+/* ---------- joystick vs dialog fix ---------- */
+/* mobile: dialogue sits beside the joystick, not over it */
+#hud.stickOn #dialog{
+  left:calc(max(22px,env(safe-area-inset-left)) + 134px);
+  right:max(10px,env(safe-area-inset-right));
+  width:auto;
+  bottom:max(14px,env(safe-area-inset-bottom));
+  transform:translate(0,14px);
+}
+#hud.stickOn #dialog.show{transform:translate(0,0)}
+@media (max-height:420px){
+  #hud.stickOn #dialog{left:calc(max(12px,env(safe-area-inset-left)) + 108px);bottom:8px}
+}
+/* on PC there is no joystick: dialog stays low and spans the width */
+#hud.pc #dialog{bottom:max(16px,env(safe-area-inset-bottom));width:min(1180px,96vw)}
+
+/* ---------- door prompt ---------- */
+#doorPrompt{
+  position:absolute;left:50%;bottom:34%;
+  transform:translateX(-50%);
+  padding:12px 20px;
+  font-size:12px;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase;
+  color:#e9e1d7;
+  background:linear-gradient(180deg,rgba(10,8,13,.9),rgba(10,8,13,.72));
+  border:1px solid rgba(192,34,51,.55);
+  box-shadow:0 0 26px rgba(125,17,32,.35), inset 0 0 20px rgba(125,17,32,.12);
+  pointer-events:auto;cursor:pointer;
+  animation:notePulse 2.2s ease-in-out infinite;
+  white-space:nowrap;
+  z-index:11;
+}
+#doorPrompt i{margin-right:9px;color:var(--blood-lite)}
+#doorPrompt:active{background:rgba(125,17,32,.3)}
+
+/* ---------- flashing blood words ---------- */
+#bloodWords{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}
+.bword{
+  position:absolute;
+  font-family:var(--title-font);
+  font-weight:700;
+  color:#a3121f;
+  text-shadow:0 0 14px rgba(163,18,31,.8), 0 0 3px rgba(0,0,0,.9);
+  opacity:0;
+  letter-spacing:.12em;
+  white-space:nowrap;
+}
+.bword.pop{animation:bwordPop .34s steps(2) both}
+@keyframes bwordPop{0%{opacity:0}35%{opacity:1}70%{opacity:.35}100%{opacity:0}}
+
+/* ---------- retry ---------- */
+#retry{
+  position:fixed;inset:0;z-index:62;
+  background:#000;
+  display:flex;align-items:center;justify-content:center;
+}
+#btnRetry{
+  font-family:var(--ui-font);
+  width:min(240px,64vw);padding:17px 20px;font-size:14px;
+  text-transform:uppercase;letter-spacing:.34em;text-indent:.34em;
+  background:rgba(12,10,14,.72);
+  border:1px solid rgba(192,34,51,.55);
+  color:#ddd5cb;cursor:pointer;
+  box-shadow:0 0 22px rgba(125,17,32,.4), inset 0 0 22px rgba(125,17,32,.16);
+  animation:playPulse 2.8s ease-in-out infinite;
+  opacity:0;transition:opacity .9s ease;
+}
+#btnRetry.show{opacity:1}
+#btnRetry.away{transition:opacity 1.8s ease;opacity:0}
+#retry.away{transition:opacity 1.8s ease;opacity:0;pointer-events:none}
+
+/* ---------- jumpscare ---------- */
+#jumpscare{
+  position:fixed;inset:0;z-index:70;
+  background:#000;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+#jumpFace{
+  width:min(96vw,64vh);height:auto;
+  animation:jumpRush .22s cubic-bezier(.1,.7,.2,1) both, jumpShake .09s linear .22s infinite;
+}
+@keyframes jumpRush{0%{transform:scale(.12);opacity:.9}100%{transform:scale(1);opacity:1}}
+@keyframes jumpShake{
+  0%{transform:translate(0,0) scale(1)}
+  25%{transform:translate(-2.5%,1.5%) scale(1.02)}
+  50%{transform:translate(2%,-2%) scale(1.01)}
+  75%{transform:translate(-1.5%,-1.5%) scale(1.03)}
+  100%{transform:translate(1.5%,2%) scale(1.02)}
+}
+
+/* ---------- birthday ---------- */
+#birthday{
+  position:fixed;inset:0;z-index:65;
+  background:#000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0 22px;
+}
+#birthdayText .bw{display:inline-block;transition:opacity .55s ease,transform .55s ease,filter .55s ease}
+#birthdayText .bw.gone{opacity:0;transform:translateY(-18px) scale(.85);filter:blur(6px)}
+#birthdayClick{
+  margin-top:34px;
+  font-size:13px;letter-spacing:.5em;text-indent:.5em;text-transform:uppercase;
+  color:rgba(243,233,218,.75);
+  cursor:pointer;
+  animation:notePulse 2s ease-in-out infinite;
+}
+#birthdayText{
+  font-family:var(--title-font);
+  font-size:clamp(20px,6vw,38px);
+  letter-spacing:.1em;text-align:center;line-height:1.5;
+  color:#f3e9da;
+  text-shadow:0 0 26px rgba(255,190,120,.4), 0 0 60px rgba(192,34,51,.35);
+  opacity:0;transition:opacity 1.4s ease;
+}
+#birthdayText.show{opacity:1}
+
+/* ---------- horror dialog variant ( ??? ) ---------- */
+#dialog.horror{
+  background:linear-gradient(180deg,rgba(14,2,4,.95),rgba(10,1,2,.85));
+  border-color:rgba(192,34,51,.55);
+  box-shadow:0 0 40px rgba(125,17,32,.4), inset 0 0 34px rgba(125,17,32,.16);
+}
+#dialog.horror #dialogName{
+  color:#ff3546;
+  text-shadow:0 0 12px rgba(255,53,70,.8);
+  animation:flicker 2.2s infinite;
+}
+#dialog.horror #dialogText{color:#f3d9d9}
+
+/* shaking red letters for the cursed line */
+#dialogText .shake{
+  display:inline-block;
+  color:#e31324;
+  text-shadow:0 0 12px rgba(227,19,36,.85);
+  animation:letterShake .12s linear infinite;
+}
+@keyframes letterShake{
+  0%{transform:translate(0,0) rotate(-1.5deg)}
+  50%{transform:translate(1px,-1px) rotate(1.5deg)}
+  100%{transform:translate(-1px,1px) rotate(-1deg)}
+}
+
+/* ---------- desktop crosshair ---------- */
+#crosshair{
+  display:none;
+  position:absolute;
+  left:50%;top:50%;
+  width:6px;height:6px;
+  margin:-3px 0 0 -3px;
+  border-radius:50%;
+  background:rgba(255,255,255,.9);
+  box-shadow:0 0 4px rgba(0,0,0,.7);
+}
+#hud.pc #crosshair{display:block}
